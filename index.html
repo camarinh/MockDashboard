@@ -3,47 +3,70 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MockAPI Workbench v2</title>
+  <title>MockAPI Workbench v3</title>
   <style>
     :root{
       --bg:#f5f7fb; --panel:#ffffff; --text:#1f2937; --muted:#6b7280;
       --accent:#2563eb; --accent-2:#0ea5e9; --danger:#dc2626; --ok:#16a34a;
-      --border:#e5e7eb; --shadow:0 8px 24px rgba(0,0,0,.08); --radius:14px;
+      --border:#e5e7eb; --input-bg:#ffffff; --input-text:#1f2937;
+      --shadow:0 8px 24px rgba(0,0,0,.08); --radius:14px;
     }
-    *{box-sizing:border-box} body{margin:0;font-family:Inter,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text)}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text)}
     .app{max-width:1400px;margin:0 auto;padding:16px}
     .top-tabs,.subtabs,.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
     .top-tabs{margin-bottom:12px}
-    .top-tab,.subtab,.btn{border:1px solid var(--border);background:#fff;color:var(--text);padding:9px 12px;border-radius:10px;cursor:pointer;font-weight:600}
+    .top-tab,.subtab,.btn{
+      border:1px solid var(--border);background:var(--panel);color:var(--text);
+      padding:9px 12px;border-radius:10px;cursor:pointer;font-weight:600
+    }
     .top-tab.active,.subtab.active,.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
     .btn.info{background:var(--accent-2);border-color:var(--accent-2);color:#fff}
     .btn.danger{background:var(--danger);border-color:var(--danger);color:#fff}
     .btn:disabled{opacity:.55;cursor:not-allowed}
+
     .panel{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;margin-bottom:12px}
     .sticky-controls{position:sticky;top:8px;z-index:100;border:2px solid var(--border)}
     .hidden{display:none!important}
-    .grid{display:grid;gap:12px}.grid-2{grid-template-columns:1fr 1fr}.grid-3{grid-template-columns:1fr 1fr 1fr}
+    .grid{display:grid;gap:12px}
+    .grid-2{grid-template-columns:1fr 1fr}
+    .grid-3{grid-template-columns:1fr 1fr 1fr}
     @media (max-width:980px){.grid-2,.grid-3{grid-template-columns:1fr}}
-    h1,h2,h3,h4{margin:0 0 8px} .hint,.small{color:var(--muted);font-size:.9rem}
+
+    h1,h2,h3,h4{margin:0 0 8px}
+    .hint,.small{color:var(--muted);font-size:.9rem}
     label{display:block;font-size:.9rem;font-weight:600;margin-bottom:6px}
-    input[type="text"],input[type="url"],textarea,select{width:100%;border:1px solid var(--border);border-radius:10px;padding:10px;font:inherit;background:#fff;color:var(--text)}
+
+    input[type="text"],input[type="url"],textarea,select{
+      width:100%;border:1px solid var(--border);border-radius:10px;padding:10px;font:inherit;
+      background:var(--input-bg);color:var(--input-text)
+    }
     textarea{min-height:120px;resize:vertical}
-    .field-line{display:grid;grid-template-columns:auto 180px 1fr;gap:10px;align-items:center;border:1px solid var(--border);border-radius:10px;padding:8px;margin-bottom:8px;background:#fff}
+    ::placeholder{color:var(--muted)}
+
+    .field-line{
+      display:grid;grid-template-columns:auto 180px 1fr;gap:10px;align-items:center;
+      border:1px solid var(--border);border-radius:10px;padding:8px;margin-bottom:8px;background:var(--panel)
+    }
     .status-list{border:1px dashed var(--border);border-radius:10px;padding:10px;margin-top:8px}
-    .hero{text-align:center;margin-bottom:14px}.hero img{max-height:80px;object-fit:contain;margin-top:8px}
-    .kanban-wrap{overflow:auto;border:1px solid var(--border);border-radius:12px;padding:10px;background:rgba(255,255,255,.4)}
+    .hero{text-align:center;margin-bottom:14px}
+    .hero img{max-height:80px;object-fit:contain;margin-top:8px}
+
+    .kanban-wrap{overflow:auto;border:1px solid var(--border);border-radius:12px;padding:10px;background:color-mix(in srgb, var(--panel) 85%, transparent)}
     .kanban{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(280px,1fr);gap:10px;min-height:360px}
-    .col{background:#fff;border:1px solid var(--border);border-radius:10px;padding:8px}
+    .col{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:8px}
     .col h4{border-bottom:1px solid var(--border);padding-bottom:6px}
-    .card{border:1px solid var(--border);border-radius:10px;padding:8px;margin-bottom:8px;background:#fff}
-    .kv{font-size:.9rem;margin-bottom:4px}.card-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+    .card{border:1px solid var(--border);border-radius:10px;padding:8px;margin-bottom:8px;background:var(--panel)}
+    .kv{font-size:.9rem;margin-bottom:4px}
+    .card-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
     .mini{padding:6px 8px;font-size:.8rem}
-    .record-editor{border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:10px;background:#fff}
+    .record-editor{border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:10px;background:var(--panel)}
+
     .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;background:#111827;color:#fff;padding:10px 14px;border-radius:10px;box-shadow:var(--shadow);z-index:9999;opacity:0;transition:.2s;pointer-events:none}
     .toast.show{opacity:1}.toast.ok{background:#065f46}.toast.err{background:#7f1d1d}
     .overlay{position:fixed;inset:0;background:rgba(0,0,0,.25);display:none;align-items:center;justify-content:center;z-index:9998}
     .overlay.show{display:flex}
-    .spinner{background:#fff;border-radius:12px;padding:16px 18px;border:1px solid var(--border);box-shadow:var(--shadow);display:flex;align-items:center;gap:10px}
+    .spinner{background:var(--panel);border-radius:12px;padding:16px 18px;border:1px solid var(--border);box-shadow:var(--shadow);display:flex;align-items:center;gap:10px}
     .dot{width:10px;height:10px;border-radius:50%;background:var(--accent);animation:b 1s infinite ease-in-out}.dot:nth-child(2){animation-delay:.15s}.dot:nth-child(3){animation-delay:.3s}
     @keyframes b{0%,80%,100%{transform:scale(.8);opacity:.6}40%{transform:scale(1.2);opacity:1}}
   </style>
@@ -77,7 +100,6 @@
         </div>
       </div>
       <hr style="border:none;border-top:1px solid var(--border);margin:12px 0"/>
-
       <div class="row"><input id="enableSubtitle" type="checkbox"/><label for="enableSubtitle" style="margin:0">1.2 Enable Subtitle (optional)</label></div>
       <div id="subtitleBlock" class="grid grid-2 hidden" style="margin-top:8px">
         <div><label>Subtitle</label><input id="subtitleText" type="text" placeholder="Enter subtitle"/></div>
@@ -87,11 +109,9 @@
         </div>
       </div>
       <hr style="border:none;border-top:1px solid var(--border);margin:12px 0"/>
-
       <div class="row"><input id="enableLogo" type="checkbox"/><label for="enableLogo" style="margin:0">1.3 Enable Logo Upload (optional)</label></div>
       <div id="logoBlock" class="hidden" style="margin-top:8px"><input type="file" id="logoFile" accept="image/*"/><div class="small" id="logoName"></div></div>
       <hr style="border:none;border-top:1px solid var(--border);margin:12px 0"/>
-
       <div class="grid grid-2">
         <div><label>1.4 Theme (mandatory)</label><select id="themeMode"><option value="light" selected>Light</option><option value="dark">Dark</option></select></div>
         <div class="row"><input id="enableCustomColors" type="checkbox"/><label for="enableCustomColors" style="margin:0">1.5 Customize Theme Colors</label></div>
@@ -127,16 +147,14 @@
       <div class="grid grid-2">
         <div>
           <textarea id="sampleJson" placeholder='Paste one JSON record here...'></textarea>
-          <div class="row" style="margin-top:8px">
-            <button class="btn info" id="btnParse">Parse</button>
-          </div>
+          <button class="btn info" id="btnParse" style="margin-top:8px">Parse</button>
         </div>
         <div><div id="parsedFields"></div></div>
       </div>
       <div class="small">Rule: At least one checked field with non-empty tag.</div>
 
       <hr style="border:none;border-top:1px solid var(--border);margin:12px 0"/>
-      <div class="row"><input id="enableWebhook" type="checkbox"/><label for="enableWebhook" style="margin:0">2.3 Webhook</label></div>
+      <div class="row"><input id="enableWebhook" type="checkbox"/><label for="enableWebhook" style="margin:0">2.3 Webhook (fully optional)</label></div>
       <div id="webhookBlock" class="hidden" style="margin-top:8px"><input id="webhookUrl" type="url" placeholder="https://your-webhook-url"/></div>
 
       <hr style="border:none;border-top:1px solid var(--border);margin:12px 0"/>
@@ -158,19 +176,33 @@
       <h3 id="outSubtitle"></h3>
       <img id="outLogo" class="hidden" alt="Logo"/>
     </div>
+
     <div class="panel">
       <div class="subtabs">
         <button class="subtab active" data-subtab="kanban">Kanban</button>
         <button class="subtab" data-subtab="search">Search & Edit</button>
+        <button class="subtab" data-subtab="create">Create Record</button>
       </div>
+
       <div id="subKanban">
         <h3 id="outKanbanTitle"></h3>
         <div class="row" style="margin-bottom:8px"><button class="btn" id="btnRefreshKanban">Refresh Board</button></div>
         <div class="kanban-wrap"><div class="kanban" id="kanbanBoard"></div></div>
       </div>
+
       <div id="subSearch" class="hidden">
         <div class="row"><input id="searchQuery" type="text" placeholder="Search across all fields (contains, case-insensitive)"/><button class="btn info" id="btnSearch">Search</button></div>
         <div id="searchResults" style="margin-top:10px"></div>
+      </div>
+
+      <div id="subCreate" class="hidden">
+        <h3>Create New Record</h3>
+        <div class="small" style="margin-bottom:8px">Fields are derived from parsed sample (excluding id). All values are sent as strings.</div>
+        <div id="createForm"></div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn primary" id="btnCreateRecord">POST New Record</button>
+          <button class="btn" id="btnClearCreate">Clear</button>
+        </div>
       </div>
     </div>
   </section>
@@ -181,38 +213,39 @@
 
 <script>
 (() => {
-  const fonts=["Inter","Arial","Georgia","Times New Roman","Verdana","Tahoma","Courier New"], sizes=["20","24","28","32","36","42","48"], ssizes=["14","16","18","20","22","24","28"];
   const $=id=>document.getElementById(id);
+  const fonts=["Inter","Arial","Georgia","Times New Roman","Verdana","Tahoma","Courier New"], sizes=["20","24","28","32","36","42","48"], ssizes=["14","16","18","20","22","24","28"];
   const state={fileHandle:null,recordsCache:[],config:{
     section1:{titleText:"",titleFont:"Inter",titleSize:"36",enableSubtitle:false,subtitleText:"",subtitleFont:"Inter",subtitleSize:"18",enableLogo:false,logoBase64:"",logoName:"",themeMode:"light",enableCustomColors:false,colors:{bg:"#f5f7fb",panel:"#ffffff",text:"#1f2937",accent:"#2563eb",accent2:"#0ea5e9",border:"#e5e7eb"}},
     section2:{kanbanTitle:"",apiUrl:"",sampleJson:"",parsedFields:[],enableWebhook:false,webhookUrl:"",enableCardButtons:false,statusField:"",statusButtonCount:"",statusButtons:[],autoParseOnStore:false}
   }};
+  const esc=s=>String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#39;");
+  const toast=(m,ok=true)=>{const t=$("toast");t.textContent=m;t.className="toast show "+(ok?"ok":"err");setTimeout(()=>t.className="toast",2200);};
+  const busy=(on=true)=>$("overlay").classList.toggle("show",on);
 
   function fillSel(id,a,s){const el=$(id);el.innerHTML="";a.forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;if(v===s)o.selected=true;el.appendChild(o);});}
   fillSel("titleFont",fonts,"Inter"); fillSel("subtitleFont",fonts,"Inter"); fillSel("titleSize",sizes,"36"); fillSel("subtitleSize",ssizes,"18");
 
-  const toast=(m,ok=true)=>{const t=$("toast");t.textContent=m;t.className="toast show "+(ok?"ok":"err");setTimeout(()=>t.className="toast",2200);};
-  const busy=(on=true)=>$("overlay").classList.toggle("show",on);
-  const esc=s=>String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#39;");
   const setPath=(p,v)=>{const k=p.split(".");let o=state.config;for(let i=0;i<k.length-1;i++)o=o[k[i]];o[k.at(-1)]=v;};
-
-  let saveTimer; async function autosave(){clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{try{localStorage.setItem("mockapi-workbench-config",JSON.stringify(state.config)); if(state.fileHandle) await writeToFile();}catch{}},250);}
+  let saveTimer;
   async function writeToFile(){if(!state.fileHandle)return;const w=await state.fileHandle.createWritable();await w.write(JSON.stringify(state.config,null,2));await w.close();}
-  async function withRetry(fn,retries=2,delay=500){let e;for(let i=0;i<=retries;i++){try{return await fn();}catch(err){e=err;if(i<retries)await new Promise(r=>setTimeout(r,delay*(i+1)));}}throw e;}
+  function autosave(){clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{try{localStorage.setItem("mockapi-workbench-config",JSON.stringify(state.config));if(state.fileHandle)await writeToFile();}catch{}},250);}
   function fileToB64(file){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(file);});}
+  async function withRetry(fn,retries=2,delay=450){let err;for(let i=0;i<=retries;i++){try{return await fn();}catch(e){err=e;if(i<retries)await new Promise(r=>setTimeout(r,delay*(i+1)));}}throw err;}
+  const webhookReady=()=>state.config.section2.enableWebhook && !!state.config.section2.webhookUrl.trim();
 
   // Tabs
   document.querySelectorAll(".top-tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".top-tab").forEach(x=>x.classList.remove("active"));b.classList.add("active");$("tab1").classList.toggle("hidden",b.dataset.topTab!=="tab1");$("tab2").classList.toggle("hidden",b.dataset.topTab!=="tab2");});
-  document.querySelectorAll(".subtab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".subtab").forEach(x=>x.classList.remove("active"));b.classList.add("active");$("subKanban").classList.toggle("hidden",b.dataset.subtab!=="kanban");$("subSearch").classList.toggle("hidden",b.dataset.subtab!=="search");});
+  document.querySelectorAll(".subtab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".subtab").forEach(x=>x.classList.remove("active"));b.classList.add("active");const s=b.dataset.subtab;$("subKanban").classList.toggle("hidden",s!=="kanban");$("subSearch").classList.toggle("hidden",s!=="search");$("subCreate").classList.toggle("hidden",s!=="create");if(s==="create")renderCreateForm();});
 
-  // Bind inputs
+  // Bind
   [["titleText","section1.titleText"],["titleFont","section1.titleFont"],["titleSize","section1.titleSize"],["subtitleText","section1.subtitleText"],["subtitleFont","section1.subtitleFont"],["subtitleSize","section1.subtitleSize"],["themeMode","section1.themeMode"],["kanbanTitle","section2.kanbanTitle"],["apiUrl","section2.apiUrl"],["sampleJson","section2.sampleJson"],["webhookUrl","section2.webhookUrl"],["colorBg","section1.colors.bg"],["colorPanel","section1.colors.panel"],["colorText","section1.colors.text"],["colorAccent","section1.colors.accent"],["colorAccent2","section1.colors.accent2"],["colorBorder","section1.colors.border"]].forEach(([id,p])=>{
-    $(id).addEventListener("input",()=>{setPath(p,$(id).value);autosave();});
-    $(id).addEventListener("change",()=>{setPath(p,$(id).value);autosave();});
+    $(id).addEventListener("input",()=>{setPath(p,$(id).value);if(id==="themeMode")applyTheme();autosave();});
+    $(id).addEventListener("change",()=>{setPath(p,$(id).value);if(id==="themeMode")applyTheme();autosave();});
   });
   $("enableSubtitle").onchange=e=>{state.config.section1.enableSubtitle=e.target.checked;$("subtitleBlock").classList.toggle("hidden",!e.target.checked);autosave();};
   $("enableLogo").onchange=e=>{state.config.section1.enableLogo=e.target.checked;$("logoBlock").classList.toggle("hidden",!e.target.checked);autosave();};
-  $("enableCustomColors").onchange=e=>{state.config.section1.enableCustomColors=e.target.checked;$("colorsBlock").classList.toggle("hidden",!e.target.checked);autosave();};
+  $("enableCustomColors").onchange=e=>{state.config.section1.enableCustomColors=e.target.checked;$("colorsBlock").classList.toggle("hidden",!e.target.checked);applyTheme();autosave();};
   $("enableWebhook").onchange=e=>{state.config.section2.enableWebhook=e.target.checked;$("webhookBlock").classList.toggle("hidden",!e.target.checked);autosave();};
   $("enableCardButtons").onchange=e=>{state.config.section2.enableCardButtons=e.target.checked;$("cardButtonsBlock").classList.toggle("hidden",!e.target.checked);renderStatusFieldList();autosave();};
   $("autoParseOnStore").onchange=e=>{state.config.section2.autoParseOnStore=e.target.checked;autosave();};
@@ -220,35 +253,33 @@
   $("logoFile").onchange=async e=>{const f=e.target.files?.[0];if(!f)return;state.config.section1.logoBase64=await fileToB64(f);state.config.section1.logoName=f.name;$("logoName").textContent=f.name;autosave();};
 
   // Save/Load
-  $("btnChooseFile").onclick=async()=>{try{if(!window.showSaveFilePicker){toast("File API unsupported, using localStorage.",false);return;}const h=await showSaveFilePicker({suggestedName:"mockapi-workbench-config.json",types:[{description:"JSON",accept:{"application/json":[".json"]}}]});state.fileHandle=h;$("saveStateHint").textContent="File selected: "+h.name;await writeToFile();toast("Save file selected.");}catch(e){if(e.name!=="AbortError")toast("Could not select file.",false);}};
+  $("btnChooseFile").onclick=async()=>{try{if(!window.showSaveFilePicker){toast("File API unsupported. Using localStorage.",false);return;}const h=await showSaveFilePicker({suggestedName:"mockapi-workbench-config.json",types:[{description:"JSON",accept:{"application/json":[".json"]}}]});state.fileHandle=h;$("saveStateHint").textContent="File selected: "+h.name;await writeToFile();toast("Save file selected.");}catch(e){if(e.name!=="AbortError")toast("Could not select file.",false);}};
   $("btnSave").onclick=async()=>{try{if(state.fileHandle){await writeToFile();toast("Saved to file.");}else{localStorage.setItem("mockapi-workbench-config",JSON.stringify(state.config));toast("Saved to localStorage.");}}catch{toast("Save failed.",false);}};
-  $("btnLoad").onclick=async()=>{try{if(window.showOpenFilePicker){const [h]=await showOpenFilePicker({types:[{description:"JSON",accept:{"application/json":[".json"]}}],multiple:false});state.fileHandle=h;const txt=await (await h.getFile()).text();state.config=JSON.parse(txt);hydrate();$("saveStateHint").textContent="Loaded: "+h.name;toast("Loaded from file.");return;}}catch(e){if(e.name!=="AbortError")toast("File load failed. Trying local.",false);}const raw=localStorage.getItem("mockapi-workbench-config");if(raw){state.config=JSON.parse(raw);hydrate();toast("Loaded from localStorage.");}else toast("No local config.",false);};
+  $("btnLoad").onclick=async()=>{try{if(window.showOpenFilePicker){const [h]=await showOpenFilePicker({types:[{description:"JSON",accept:{"application/json":[".json"]}}],multiple:false});state.fileHandle=h;const txt=await (await h.getFile()).text();state.config=JSON.parse(txt);hydrate();toast("Loaded from file.");$("saveStateHint").textContent="Loaded: "+h.name;return;}}catch(e){if(e.name!=="AbortError")toast("File load failed. Trying local...",false);}const raw=localStorage.getItem("mockapi-workbench-config");if(raw){state.config=JSON.parse(raw);hydrate();toast("Loaded from localStorage.");}else toast("No local config found.",false);};
 
   // Parse
   $("btnParse").onclick=()=>parseSample($("sampleJson").value);
+  $("btnAutoParseApi").onclick=autoParseFromApi;
   async function autoParseFromApi(){
     const url=$("apiUrl").value.trim(); if(!url){toast("Enter API URL first.",false);return;}
     busy(true);
     try{
-      const data=await withRetry(async()=>{const r=await fetch(url);if(!r.ok)throw new Error("GET failed");return r.json();},2,450);
+      const data=await withRetry(async()=>{const r=await fetch(url); if(!r.ok) throw new Error("GET failed"); return r.json();});
       if(!Array.isArray(data)||!data.length){toast("No records found to parse.",false);return;}
-      const first=data.find(x=>x&&typeof x==="object"&&!Array.isArray(x));
-      if(!first){toast("No object record found.",false);return;}
+      const first=data.find(x=>x&&typeof x==="object"&&!Array.isArray(x)); if(!first){toast("No object record found.",false);return;}
       $("sampleJson").value=JSON.stringify(first,null,2); state.config.section2.sampleJson=$("sampleJson").value;
       parseSample($("sampleJson").value,true);
-    }catch(e){toast("Auto parse failed.",false);} finally{busy(false);}
+    }catch{toast("Auto parse failed.",false);}finally{busy(false);}
   }
-  $("btnAutoParseApi").onclick=autoParseFromApi;
-
   function parseSample(txt,quiet=false){
     try{
-      const obj=JSON.parse(txt||"{}"); if(!obj||typeof obj!=="object"||Array.isArray(obj)) throw new Error("Sample must be one JSON object");
-      const keys=Object.keys(obj); const old=state.config.section2.parsedFields;
+      const obj=JSON.parse(txt||"{}"); if(!obj||typeof obj!=="object"||Array.isArray(obj)) throw new Error("Sample must be one JSON object.");
+      const keys=Object.keys(obj), old=state.config.section2.parsedFields;
       state.config.section2.parsedFields=keys.map(k=>old.find(x=>x.key===k)||{key:k,checked:false,tag:""});
-      renderParsedFields(); renderStatusFieldList(); autosave(); if(!quiet) toast("Sample parsed.");
+      renderParsedFields(); renderStatusFieldList(); renderCreateForm(); autosave();
+      if(!quiet) toast("Sample parsed.");
     }catch(e){toast("Parse failed: "+e.message,false);}
   }
-
   function renderParsedFields(){
     const w=$("parsedFields"); w.innerHTML="";
     state.config.section2.parsedFields.forEach((f,i)=>{
@@ -256,23 +287,24 @@
       d.innerHTML=`<input type="checkbox" data-i="${i}" data-k="checked" ${f.checked?"checked":""}/><div><strong>${esc(f.key)}</strong></div><input type="text" data-i="${i}" data-k="tag" value="${esc(f.tag)}" placeholder="Tag label..."/>`;
       w.appendChild(d);
     });
-    w.querySelectorAll("input").forEach(inp=>{inp.oninput=inp.onchange=e=>{const i=Number(e.target.dataset.i),k=e.target.dataset.k;if(k==="checked")state.config.section2.parsedFields[i].checked=e.target.checked;else state.config.section2.parsedFields[i].tag=e.target.value;autosave();};});
+    w.querySelectorAll("input").forEach(inp=>inp.oninput=inp.onchange=e=>{const i=Number(e.target.dataset.i),k=e.target.dataset.k;if(k==="checked")state.config.section2.parsedFields[i].checked=e.target.checked;else state.config.section2.parsedFields[i].tag=e.target.value;autosave();});
   }
 
+  // Card buttons config
   function renderStatusFieldList(){
     const b=$("statusParamList"); b.innerHTML="<div class='small'>Pick one parameter as status field:</div>";
-    if(!state.config.section2.enableCardButtons)return;
+    if(!state.config.section2.enableCardButtons) return;
     state.config.section2.parsedFields.forEach(f=>{const id="sf_"+f.key;const d=document.createElement("div");d.className="row";d.style.marginTop="6px";d.innerHTML=`<input type="radio" name="statusField" id="${id}" value="${esc(f.key)}" ${state.config.section2.statusField===f.key?"checked":""}/><label for="${id}" style="margin:0">${esc(f.key)}</label>`;b.appendChild(d);});
     b.querySelectorAll("input[type=radio]").forEach(r=>r.onchange=e=>{state.config.section2.statusField=e.target.value;$("buttonCountBlock").classList.remove("hidden");autosave();});
     $("buttonCountBlock").classList.toggle("hidden",!state.config.section2.statusField); renderStatusButtonsInputs();
   }
-
   function renderStatusButtonsInputs(){
-    const n=Number(state.config.section2.statusButtonCount||0),w=$("statusButtonsInputs"); w.innerHTML="";
+    const n=Number(state.config.section2.statusButtonCount||0), w=$("statusButtonsInputs"); w.innerHTML="";
     for(let i=0;i<n;i++){const d=document.createElement("div");d.style.marginBottom="6px";d.innerHTML=`<label>Button ${i+1} value</label><input type="text" data-i="${i}" value="${esc(state.config.section2.statusButtons[i]||"")}" placeholder="e.g., Confirmed"/>`;w.appendChild(d);}
     w.querySelectorAll("input").forEach(inp=>inp.oninput=e=>{state.config.section2.statusButtons[Number(e.target.dataset.i)]=e.target.value;autosave();});
   }
 
+  // Validation
   function validate(){
     const s1=state.config.section1,s2=state.config.section2;
     if(!s1.titleText.trim()) return "Main Title is mandatory.";
@@ -282,7 +314,6 @@
     if(!checked.length) return "At least one parsed field must be checked.";
     if(checked.some(f=>!f.tag.trim())) return "Checked fields must have non-empty tags.";
     if(s2.enableCardButtons){
-      if(!s2.enableWebhook||!s2.webhookUrl.trim()) return "Webhook is mandatory when Card Buttons is enabled.";
       if(!s2.statusField) return "Choose one status field.";
       const n=Number(s2.statusButtonCount||0); if(n<1||n>4) return "Choose 1-4 status buttons.";
       const vals=s2.statusButtons.slice(0,n).map(v=>v.trim());
@@ -292,13 +323,48 @@
     return "";
   }
 
-  $("btnStoreApi").onclick=async()=>{state.config.section2.apiUrl=$("apiUrl").value.trim();toast("API URL stored.");autosave(); if(state.config.section2.autoParseOnStore) await autoParseFromApi();};
-
-  function applyTheme(){
-    const s1=state.config.section1,dark={bg:"#0f172a",panel:"#111827",text:"#e5e7eb",accent:"#3b82f6",accent2:"#22d3ee",border:"#1f2937"},light={bg:"#f5f7fb",panel:"#ffffff",text:"#1f2937",accent:"#2563eb",accent2:"#0ea5e9",border:"#e5e7eb"};
-    const c=s1.enableCustomColors?s1.colors:(s1.themeMode==="dark"?dark:light);
-    document.documentElement.style.setProperty("--bg",c.bg);document.documentElement.style.setProperty("--panel",c.panel);document.documentElement.style.setProperty("--text",c.text);document.documentElement.style.setProperty("--accent",c.accent);document.documentElement.style.setProperty("--accent-2",c.accent2);document.documentElement.style.setProperty("--border",c.border);
+  // API helpers
+  async function fetchRecords(){
+    const url=state.config.section2.apiUrl.trim();
+    const data=await withRetry(async()=>{const r=await fetch(url);if(!r.ok)throw new Error("GET failed");return r.json();});
+    if(!Array.isArray(data)) throw new Error("Endpoint did not return array");
+    state.recordsCache=data; return data;
   }
+  async function updateRecord(rec){
+    const base=state.config.section2.apiUrl.replace(/\/$/,""), id=rec.id;
+    if(id===undefined||id===null||String(id).trim()==="") throw new Error("Record id missing.");
+    return withRetry(async()=>{const r=await fetch(`${base}/${id}`,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(rec)});if(!r.ok)throw new Error("PUT failed");return r.json();});
+  }
+  async function createRecord(rec){
+    const url=state.config.section2.apiUrl.trim();
+    return withRetry(async()=>{const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(rec)});if(!r.ok)throw new Error("POST failed");return r.json();});
+  }
+  async function postWebhook(rec){
+    if(!webhookReady()) return;
+    try{
+      const r=await withRetry(async()=>fetch(state.config.section2.webhookUrl.trim(),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(rec)}),1,350);
+      toast(r.ok?"Webhook post succeeded.":"Webhook post failed.",r.ok);
+    }catch{toast("Webhook post failed.",false);}
+  }
+
+  // Render Tab 2
+  function applyTheme(){
+    const s1=state.config.section1;
+    const dark={bg:"#0f172a",panel:"#111827",text:"#e5e7eb",accent:"#3b82f6",accent2:"#22d3ee",border:"#1f2937",inputBg:"#0b1220",inputText:"#e5e7eb"};
+    const light={bg:"#f5f7fb",panel:"#ffffff",text:"#1f2937",accent:"#2563eb",accent2:"#0ea5e9",border:"#e5e7eb",inputBg:"#ffffff",inputText:"#1f2937"};
+    const c=s1.enableCustomColors
+      ? {...s1.colors,inputBg:s1.themeMode==="dark"?"#0b1220":"#ffffff",inputText:s1.themeMode==="dark"?"#e5e7eb":"#1f2937"}
+      : (s1.themeMode==="dark"?dark:light);
+    document.documentElement.style.setProperty("--bg",c.bg);
+    document.documentElement.style.setProperty("--panel",c.panel);
+    document.documentElement.style.setProperty("--text",c.text);
+    document.documentElement.style.setProperty("--accent",c.accent);
+    document.documentElement.style.setProperty("--accent-2",c.accent2);
+    document.documentElement.style.setProperty("--border",c.border);
+    document.documentElement.style.setProperty("--input-bg",c.inputBg);
+    document.documentElement.style.setProperty("--input-text",c.inputText);
+  }
+
   function renderHero(){
     const s1=state.config.section1,s2=state.config.section2;
     $("outTitle").textContent=s1.titleText;$("outTitle").style.fontFamily=s1.titleFont;$("outTitle").style.fontSize=s1.titleSize+"px";
@@ -307,28 +373,14 @@
     $("outKanbanTitle").textContent=s2.kanbanTitle||"Kanban Board";
   }
 
-  async function fetchRecords(){
-    const url=state.config.section2.apiUrl.trim();
-    const data=await withRetry(async()=>{const r=await fetch(url); if(!r.ok) throw new Error("GET failed"); return r.json();},2,450);
-    if(!Array.isArray(data)) throw new Error("Endpoint did not return array");
-    state.recordsCache=data; return data;
-  }
-  async function updateRecord(rec){
-    const base=state.config.section2.apiUrl.replace(/\/$/,""), id=rec.id;
-    if(id===undefined||id===null||String(id).trim()==="") throw new Error("Record id missing");
-    return withRetry(async()=>{const r=await fetch(`${base}/${id}`,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(rec)});if(!r.ok)throw new Error("PUT failed");return r.json();},2,500);
-  }
-  async function postWebhook(rec){
-    const s2=state.config.section2; if(!s2.enableWebhook||!s2.webhookUrl.trim()) return;
-    try{const r=await withRetry(async()=>fetch(s2.webhookUrl.trim(),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(rec)}),1,350); toast(r.ok?"Webhook post succeeded.":"Webhook post failed.",r.ok);}
-    catch{toast("Webhook post failed.",false);}
-  }
-
   function cardFields(rec){return state.config.section2.parsedFields.filter(f=>f.checked&&f.tag.trim()).map(f=>({label:f.tag.trim(),value:String(rec[f.key]??"")}));}
   function group(records){
-    const s2=state.config.section2; if(!s2.enableCardButtons) return {__order:["All Records"],"All Records":records};
-    const cols={},order=s2.statusButtons.slice(0,Number(s2.statusButtonCount||0)); order.forEach(v=>cols[v]=[]); cols["Other Statuses"]=[];
-    records.forEach(r=>{const st=String(r[s2.statusField]??""); (cols[st]||cols["Other Statuses"]).push(r);}); cols.__order=[...order,"Other Statuses"]; return cols;
+    const s2=state.config.section2;
+    if(!s2.enableCardButtons) return {__order:["All Records"],"All Records":records};
+    const cols={}, order=s2.statusButtons.slice(0,Number(s2.statusButtonCount||0));
+    order.forEach(v=>cols[v]=[]); cols["Other Statuses"]=[];
+    records.forEach(r=>{const st=String(r[s2.statusField]??""); (cols[st]||cols["Other Statuses"]).push(r);});
+    cols.__order=[...order,"Other Statuses"]; return cols;
   }
 
   function renderCard(rec){
@@ -339,40 +391,75 @@
       const a=document.createElement("div"); a.className="card-actions";
       state.config.section2.statusButtons.slice(0,Number(state.config.section2.statusButtonCount||0)).forEach(v=>{
         const b=document.createElement("button"); b.className="btn mini"; b.textContent=v;
-        b.onclick=async()=>{busy(true);try{const upd={...rec,[state.config.section2.statusField]:v};await updateRecord(upd);await postWebhook(upd);await refreshBoard();toast("Status updated.");}catch{toast("Status update failed.",false);}finally{busy(false);}};
+        b.onclick=async()=>{busy(true);try{const upd={...rec,[state.config.section2.statusField]:v};await updateRecord(upd);if(webhookReady())await postWebhook(upd);await refreshBoard();toast("Status updated.");}catch{toast("Status update failed.",false);}finally{busy(false);}};
         a.appendChild(b);
-      }); c.appendChild(a);
+      });
+      c.appendChild(a);
     }
     return c;
   }
 
   function renderKanban(records){
-    const b=$("kanbanBoard"); b.innerHTML=""; const g=group(records);
+    const b=$("kanbanBoard"); b.innerHTML="";
+    const g=group(records);
     g.__order.forEach(col=>{const d=document.createElement("div");d.className="col";d.innerHTML=`<h4>${esc(col)} (${g[col].length})</h4>`;g[col].forEach(r=>d.appendChild(renderCard(r)));b.appendChild(d);});
   }
 
-  async function refreshBoard(){const records=await fetchRecords(); renderKanban(records);}
-  $("btnRefreshKanban").onclick=async()=>{busy(true);try{await refreshBoard();toast("Board refreshed.");}catch{toast("Refresh failed.",false);}finally{busy(false);}};
+  async function refreshBoard(){const data=await fetchRecords();renderKanban(data);}
 
-  $("btnExecute").onclick=async()=>{const e=validate(); if(e){toast(e,false);return;} busy(true); try{applyTheme();renderHero();await refreshBoard();document.querySelector('[data-top-tab="tab2"]').click();toast("Execution complete.");}catch{toast("Execution failed.",false);}finally{busy(false);}};
-
-  $("btnSearch").onclick=async()=>{busy(true);try{if(!state.recordsCache.length)await fetchRecords();const q=$("searchQuery").value.trim().toLowerCase();const res=!q?state.recordsCache:state.recordsCache.filter(r=>Object.values(r).some(v=>String(v).toLowerCase().includes(q)));renderSearch(res);toast(`${res.length} matches.`);}catch{toast("Search failed.",false);}finally{busy(false);}};
-
+  // Search / Edit
   function renderSearch(list){
-    const w=$("searchResults"); w.innerHTML=""; if(!list.length){w.innerHTML=`<div class="small">No matches found.</div>`; return;}
+    const w=$("searchResults"); w.innerHTML="";
+    if(!list.length){w.innerHTML=`<div class="small">No matches found.</div>`;return;}
     list.forEach(rec=>{
-      const box=document.createElement("div"); box.className="record-editor"; box.innerHTML=`<h4>Record ID: ${esc(String(rec.id??"(no id)"))}</h4>`;
+      const box=document.createElement("div"); box.className="record-editor";
+      box.innerHTML=`<h4>Record ID: ${esc(String(rec.id??"(no id)"))}</h4>`;
       Object.keys(rec).forEach(k=>{const row=document.createElement("div");row.style.marginBottom="6px";row.innerHTML=`<label>${esc(k)}</label><input type="text" data-k="${esc(k)}" value="${esc(String(rec[k]??""))}" ${k==="id"?"readonly":""}/>`;box.appendChild(row);});
-      const a=document.createElement("div"); a.className="row"; a.innerHTML=`<button class="btn primary">SAVE</button><button class="btn">Post to Webhook</button>`;
-      const [saveBtn,whBtn]=a.querySelectorAll("button");
 
+      const actions=document.createElement("div"); actions.className="row";
+      actions.innerHTML=`<button class="btn primary">SAVE</button>`;
+      const saveBtn=actions.querySelector("button");
       saveBtn.onclick=async()=>{busy(true);try{const upd={};box.querySelectorAll("input[data-k]").forEach(i=>upd[i.dataset.k]=i.value);await updateRecord(upd);toast("Record saved.");await refreshBoard();}catch{toast("Save failed.",false);}finally{busy(false);}};
-      whBtn.onclick=async()=>{busy(true);try{const p={};box.querySelectorAll("input[data-k]").forEach(i=>p[i.dataset.k]=i.value);await postWebhook(p);}finally{busy(false);}};
 
-      box.appendChild(a); w.appendChild(box);
+      if(webhookReady()){
+        const wh=document.createElement("button"); wh.className="btn"; wh.textContent="Post to Webhook";
+        wh.onclick=async()=>{busy(true);try{const p={};box.querySelectorAll("input[data-k]").forEach(i=>p[i.dataset.k]=i.value);await postWebhook(p);}finally{busy(false);}};
+        actions.appendChild(wh);
+      }
+      box.appendChild(actions); w.appendChild(box);
     });
   }
 
+  // Create sub-tab
+  function renderCreateForm(){
+    const wrap=$("createForm"); wrap.innerHTML="";
+    const keys=state.config.section2.parsedFields.map(f=>f.key).filter(k=>k!=="id");
+    if(!keys.length){wrap.innerHTML=`<div class="small">No fields available. Parse a sample first.</div>`;return;}
+    keys.forEach(k=>{const d=document.createElement("div");d.style.marginBottom="8px";d.innerHTML=`<label>${esc(k)}</label><input type="text" data-create-k="${esc(k)}" placeholder="String value"/>`;wrap.appendChild(d);});
+  }
+
+  $("btnCreateRecord").onclick=async()=>{
+    const keys=state.config.section2.parsedFields.map(f=>f.key).filter(k=>k!=="id");
+    if(!keys.length){toast("No parsed fields found. Parse a sample first.",false);return;}
+    const payload={};
+    document.querySelectorAll("input[data-create-k]").forEach(inp=>payload[inp.dataset.createK]=String(inp.value??""));
+    busy(true);
+    try{
+      await createRecord(payload);
+      toast("Record created.");
+      await refreshBoard();
+      $("btnClearCreate").click();
+    }catch{toast("Create failed.",false);}finally{busy(false);}
+  };
+  $("btnClearCreate").onclick=()=>document.querySelectorAll("input[data-create-k]").forEach(i=>i.value="");
+
+  // Actions
+  $("btnStoreApi").onclick=async()=>{state.config.section2.apiUrl=$("apiUrl").value.trim();toast("API URL stored.");autosave();if(state.config.section2.autoParseOnStore)await autoParseFromApi();};
+  $("btnRefreshKanban").onclick=async()=>{busy(true);try{await refreshBoard();toast("Board refreshed.");}catch{toast("Refresh failed.",false);}finally{busy(false);}};
+  $("btnSearch").onclick=async()=>{busy(true);try{if(!state.recordsCache.length)await fetchRecords();const q=$("searchQuery").value.trim().toLowerCase();const res=!q?state.recordsCache:state.recordsCache.filter(r=>Object.values(r).some(v=>String(v).toLowerCase().includes(q)));renderSearch(res);toast(`${res.length} matches.`);}catch{toast("Search failed.",false);}finally{busy(false);}};
+  $("btnExecute").onclick=async()=>{const e=validate();if(e){toast(e,false);return;}busy(true);try{applyTheme();renderHero();renderCreateForm();await refreshBoard();document.querySelector('[data-top-tab="tab2"]').click();toast("Execution complete.");}catch{toast("Execution failed.",false);}finally{busy(false);}};
+
+  // Hydrate
   function hydrate(){
     const s1=state.config.section1,s2=state.config.section2;
     $("titleText").value=s1.titleText||""; $("titleFont").value=s1.titleFont||"Inter"; $("titleSize").value=s1.titleSize||"36";
@@ -384,12 +471,11 @@
     $("enableWebhook").checked=!!s2.enableWebhook; $("webhookBlock").classList.toggle("hidden",!s2.enableWebhook); $("webhookUrl").value=s2.webhookUrl||"";
     $("enableCardButtons").checked=!!s2.enableCardButtons; $("cardButtonsBlock").classList.toggle("hidden",!s2.enableCardButtons);
     $("autoParseOnStore").checked=!!s2.autoParseOnStore;
-    renderParsedFields(); renderStatusFieldList(); $("statusButtonCount").value=s2.statusButtonCount||""; renderStatusButtonsInputs();
+    renderParsedFields(); renderStatusFieldList(); $("statusButtonCount").value=s2.statusButtonCount||""; renderStatusButtonsInputs(); renderCreateForm(); applyTheme();
   }
 
   // Startup
-  const raw=localStorage.getItem("mockapi-workbench-config");
-  if(raw){try{state.config=JSON.parse(raw);}catch{}}
+  const raw=localStorage.getItem("mockapi-workbench-config"); if(raw){try{state.config=JSON.parse(raw);}catch{}}
   hydrate();
 })();
 </script>
