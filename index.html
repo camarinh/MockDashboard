@@ -3,13 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MockAPI Workbench v4</title>
+  <title>MockAPI Workbench v5</title>
   <style>
     :root{
       --bg:#f5f7fb; --panel:#ffffff; --text:#1f2937; --muted:#6b7280;
       --accent:#2563eb; --accent-2:#0ea5e9; --danger:#dc2626; --ok:#16a34a;
       --border:#e5e7eb; --input-bg:#ffffff; --input-text:#1f2937;
       --shadow:0 8px 24px rgba(0,0,0,.08); --radius:14px;
+      --result-header:#4b0082; /* dark purple */
     }
     *{box-sizing:border-box}
     body{margin:0;font-family:Inter,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text)}
@@ -20,7 +21,7 @@
     .top-tab.active,.subtab.active,.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
     .btn.info{background:var(--accent-2);border-color:var(--accent-2);color:#fff}
     .btn.danger{background:var(--danger);border-color:var(--danger);color:#fff}
-    .btn:disabled{opacity:.55;cursor:not-allowed}
+    .btn:disabled{opacity:.5;cursor:not-allowed}
     .panel{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;margin-bottom:12px}
     .sticky-controls{position:sticky;top:8px;z-index:100;border:2px solid var(--border)}
     .hidden{display:none!important}
@@ -49,7 +50,27 @@
     .kv{font-size:.9rem;margin-bottom:4px}
     .card-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
     .mini{padding:6px 8px;font-size:.8rem}
-    .record-editor{border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:10px;background:var(--panel)}
+    .record-editor{border:1px solid var(--border);border-radius:10px;margin-bottom:10px;background:var(--panel);overflow:hidden}
+    .result-header{
+      background:var(--result-header); color:#fff; padding:6px 8px;
+      display:flex; justify-content:space-between; align-items:center; gap:8px;
+    }
+    .result-title{font-weight:700;font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .result-actions{display:flex;align-items:center;gap:8px}
+    .expand-btn{
+      width:24px;height:24px;border:none;border-radius:4px;background:#16a34a;color:#fff;
+      cursor:pointer;font-weight:900;line-height:1;display:flex;align-items:center;justify-content:center
+    }
+    .expand-btn.collapsed{transform:rotate(-90deg)}
+    .record-body{padding:8px}
+    .record-grid{
+      display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px
+    }
+    .record-item{
+      border:1px solid var(--border);border-radius:8px;padding:6px;background:color-mix(in srgb, var(--panel) 92%, transparent)
+    }
+    .record-item label{font-size:.75rem;margin-bottom:3px}
+    .record-item input{padding:6px;font-size:.85rem}
     .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;background:#111827;color:#fff;padding:10px 14px;border-radius:10px;box-shadow:var(--shadow);z-index:9999;opacity:0;transition:.2s;pointer-events:none}
     .toast.show{opacity:1}.toast.ok{background:#065f46}.toast.err{background:#7f1d1d}
     .overlay{position:fixed;inset:0;background:rgba(0,0,0,.25);display:none;align-items:center;justify-content:center;z-index:9998}
@@ -170,15 +191,24 @@
         <button class="subtab" data-subtab="search">Search & Edit</button>
         <button class="subtab" data-subtab="create">Create Record</button>
       </div>
+
       <div id="subKanban">
         <h3 id="outKanbanTitle"></h3>
         <div class="row" style="margin-bottom:8px"><button class="btn" id="btnRefreshKanban">Refresh Board</button></div>
         <div class="kanban-wrap"><div class="kanban" id="kanbanBoard"></div></div>
       </div>
+
       <div id="subSearch" class="hidden">
-        <div class="row"><input id="searchQuery" type="text" placeholder="Search across all fields (contains, case-insensitive)"/><button class="btn info" id="btnSearch">Search</button></div>
+        <div class="row">
+          <input id="searchQuery" type="text" placeholder="Search across all fields (contains, case-insensitive)"/>
+          <button class="btn info" id="btnSearch">Search</button>
+          <button class="btn" id="btnClearSearch">Clear Search</button>
+          <button class="btn danger" id="btnDeleteSelected" disabled>Delete</button>
+        </div>
+        <div class="small" style="margin-top:6px">If Search is empty and you press Search, all records are retrieved. Clear Search empties the box and clears results.</div>
         <div id="searchResults" style="margin-top:10px"></div>
       </div>
+
       <div id="subCreate" class="hidden">
         <h3>Create New Record</h3>
         <div class="small" style="margin-bottom:8px">Fields are derived from parsed sample (excluding id). All values are sent as strings.</div>
@@ -200,7 +230,7 @@
     section1:{titleText:"",titleFont:"Inter",titleSize:"36",enableSubtitle:false,subtitleText:"",subtitleFont:"Inter",subtitleSize:"18",enableLogo:false,logoBase64:"",logoName:"",themeMode:"light",enableCustomColors:false,colors:{bg:"#f5f7fb",panel:"#ffffff",text:"#1f2937",accent:"#2563eb",accent2:"#0ea5e9",border:"#e5e7eb"}},
     section2:{kanbanTitle:"",apiUrl:"",sampleJson:"",parsedFields:[],enableWebhook:false,webhookUrl:"",enableCardButtons:false,statusField:"",statusButtonCount:"",statusButtons:[],statusButtonStyles:[],autoParseOnStore:false}
   });
-  const state={fileHandle:null,fileName:"Untitled",recordsCache:[],config:defaultConfig(),dirty:false};
+  const state={fileHandle:null,fileName:"Untitled",recordsCache:[],config:defaultConfig(),dirty:false,lastSearchResults:[],selectedDeleteIds:new Set()};
 
   const esc=s=>String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#39;");
   const toast=(m,ok=true)=>{const t=$("toast");t.textContent=m;t.className="toast show "+(ok?"ok":"err");setTimeout(()=>t.className="toast",2200);};
@@ -209,90 +239,46 @@
 
   function setDirty(v=true){state.dirty=v; $("dirtyHint").textContent=v?"Unsaved changes":"Saved"; $("dirtyHint").className="hint "+(v?"dirty":"");}
   function updateFileHint(){ $("fileStateHint").textContent = state.fileName || "Untitled"; }
+  function updateDeleteBtn(){ $("btnDeleteSelected").disabled = state.selectedDeleteIds.size===0; }
 
   function fillSel(id,a,s){const el=$(id);el.innerHTML="";a.forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;if(v===s)o.selected=true;el.appendChild(o);});}
   fillSel("titleFont",fonts,"Inter"); fillSel("subtitleFont",fonts,"Inter"); fillSel("titleSize",sizes,"36"); fillSel("subtitleSize",ssizes,"18");
 
   function setPath(p,v){const k=p.split(".");let o=state.config;for(let i=0;i<k.length-1;i++)o=o[k[i]];o[k.at(-1)]=v;}
-
   async function withRetry(fn,retries=2,delay=450){let err;for(let i=0;i<=retries;i++){try{return await fn();}catch(e){err=e;if(i<retries)await new Promise(r=>setTimeout(r,delay*(i+1)));}}throw err;}
   function fileToB64(file){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(file);});}
 
-  async function writeToHandle(handle){
-    const w=await handle.createWritable();
-    await w.write(JSON.stringify(state.config,null,2));
-    await w.close();
-  }
-
+  async function writeToHandle(handle){const w=await handle.createWritable();await w.write(JSON.stringify(state.config,null,2));await w.close();}
   async function saveAs(){
     if(!window.showSaveFilePicker){toast("Save As requires File System Access API (Chrome/Edge).",false);return false;}
     try{
-      const handle=await showSaveFilePicker({
-        suggestedName:"mockapi-workbench-config.json",
-        types:[{description:"JSON",accept:{"application/json":[".json"]}}]
-      });
-      await writeToHandle(handle);
-      state.fileHandle=handle;
-      state.fileName=handle.name;
-      updateFileHint();
-      setDirty(false);
-      toast("Saved (Save As).");
-      return true;
-    }catch(e){ if(e.name!=="AbortError") toast("Save As failed.",false); return false; }
+      const h=await showSaveFilePicker({suggestedName:"mockapi-workbench-config.json",types:[{description:"JSON",accept:{"application/json":[".json"]}}]});
+      await writeToHandle(h); state.fileHandle=h; state.fileName=h.name; updateFileHint(); setDirty(false); toast("Saved (Save As)."); return true;
+    }catch(e){if(e.name!=="AbortError")toast("Save As failed.",false); return false;}
   }
-
-  async function save(){
-    try{
-      if(!state.fileHandle) return await saveAs();
-      await writeToHandle(state.fileHandle);
-      setDirty(false);
-      toast("Saved.");
-      return true;
-    }catch{toast("Save failed.",false); return false;}
-  }
-
+  async function save(){try{if(!state.fileHandle)return await saveAs(); await writeToHandle(state.fileHandle); setDirty(false); toast("Saved."); return true;}catch{toast("Save failed.",false); return false;}}
   async function loadFile(){
     if(!window.showOpenFilePicker){toast("Load requires File System Access API (Chrome/Edge).",false);return;}
     try{
-      const [handle]=await showOpenFilePicker({types:[{description:"JSON",accept:{"application/json":[".json"]}}],multiple:false});
-      const txt=await (await handle.getFile()).text();
+      const [h]=await showOpenFilePicker({types:[{description:"JSON",accept:{"application/json":[".json"]}}],multiple:false});
+      const txt=await (await h.getFile()).text();
       const parsed=JSON.parse(txt);
       state.config={...defaultConfig(),...parsed,section2:{...defaultConfig().section2,...parsed.section2}};
-      state.fileHandle=handle;
-      state.fileName=handle.name;
-      hydrate();
-      setDirty(false);
-      updateFileHint();
-      toast("Loaded file.");
-    }catch(e){ if(e.name!=="AbortError") toast("Load failed.",false); }
+      state.fileHandle=h; state.fileName=h.name; hydrate(); setDirty(false); updateFileHint(); toast("Loaded file.");
+    }catch(e){if(e.name!=="AbortError")toast("Load failed.",false);}
   }
-
   function clearAllState(){
-    state.config=defaultConfig();
-    state.fileHandle=null;
-    state.fileName="Untitled";
-    state.recordsCache=[];
-    hydrate();
-    setDirty(false);
-    updateFileHint();
+    state.config=defaultConfig(); state.fileHandle=null; state.fileName="Untitled"; state.recordsCache=[];
+    state.lastSearchResults=[]; state.selectedDeleteIds.clear(); updateDeleteBtn();
+    $("searchQuery").value=""; $("searchResults").innerHTML="";
+    hydrate(); setDirty(false); updateFileHint();
   }
-
   async function clearWithPrompt(){
-    if(!state.dirty){ clearAllState(); toast("Cleared."); return; }
+    if(!state.dirty){clearAllState(); toast("Cleared."); return;}
     const hasFile=!!state.fileHandle;
-    const msg=hasFile ? "Save current file before clearing?\nOK = Yes, Cancel = No" : "Save a copy before clearing?\nOK = Yes, Cancel = No";
-    const yes=confirm(msg);
-    if(yes){
-      const ok = hasFile ? await save() : await saveAs();
-      if(!ok) return;
-      clearAllState();
-      toast("Saved and cleared.");
-    }else{
-      const proceed=confirm("Clear without saving?");
-      if(!proceed) return;
-      clearAllState();
-      toast("Cleared without saving.");
-    }
+    const yes=confirm(hasFile?"Save current file before clearing?\nOK = Yes, Cancel = No":"Save a copy before clearing?\nOK = Yes, Cancel = No");
+    if(yes){const ok=hasFile?await save():await saveAs(); if(!ok)return; clearAllState(); toast("Saved and cleared.");}
+    else{if(!confirm("Clear without saving?"))return; clearAllState(); toast("Cleared without saving.");}
   }
 
   function applyTheme(){
@@ -300,16 +286,10 @@
     const dark={bg:"#0f172a",panel:"#111827",text:"#e5e7eb",accent:"#3b82f6",accent2:"#22d3ee",border:"#1f2937",inputBg:"#0b1220",inputText:"#e5e7eb"};
     const light={bg:"#f5f7fb",panel:"#ffffff",text:"#1f2937",accent:"#2563eb",accent2:"#0ea5e9",border:"#e5e7eb",inputBg:"#ffffff",inputText:"#1f2937"};
     const c=s1.enableCustomColors?{...s1.colors,inputBg:s1.themeMode==="dark"?"#0b1220":"#ffffff",inputText:s1.themeMode==="dark"?"#e5e7eb":"#1f2937"}:(s1.themeMode==="dark"?dark:light);
-    document.documentElement.style.setProperty("--bg",c.bg);
-    document.documentElement.style.setProperty("--panel",c.panel);
-    document.documentElement.style.setProperty("--text",c.text);
-    document.documentElement.style.setProperty("--accent",c.accent);
-    document.documentElement.style.setProperty("--accent-2",c.accent2);
-    document.documentElement.style.setProperty("--border",c.border);
-    document.documentElement.style.setProperty("--input-bg",c.inputBg);
-    document.documentElement.style.setProperty("--input-text",c.inputText);
+    document.documentElement.style.setProperty("--bg",c.bg); document.documentElement.style.setProperty("--panel",c.panel); document.documentElement.style.setProperty("--text",c.text);
+    document.documentElement.style.setProperty("--accent",c.accent); document.documentElement.style.setProperty("--accent-2",c.accent2); document.documentElement.style.setProperty("--border",c.border);
+    document.documentElement.style.setProperty("--input-bg",c.inputBg); document.documentElement.style.setProperty("--input-text",c.inputText);
   }
-
   function renderHero(){
     const s1=state.config.section1,s2=state.config.section2;
     $("outTitle").textContent=s1.titleText;$("outTitle").style.fontFamily=s1.titleFont;$("outTitle").style.fontSize=s1.titleSize+"px";
@@ -320,26 +300,23 @@
 
   function parseSample(txt,quiet=false){
     try{
-      const obj=JSON.parse(txt||"{}");
-      if(!obj||typeof obj!=="object"||Array.isArray(obj)) throw new Error("Sample must be one JSON object.");
+      const obj=JSON.parse(txt||"{}"); if(!obj||typeof obj!=="object"||Array.isArray(obj)) throw new Error("Sample must be one JSON object.");
       const keys=Object.keys(obj), old=state.config.section2.parsedFields;
       state.config.section2.parsedFields=keys.map(k=>old.find(x=>x.key===k)||{key:k,checked:false,tag:""});
-      renderParsedFields(); renderStatusFieldList(); renderCreateForm();
-      if(!quiet) toast("Sample parsed.");
-      setDirty(true);
+      renderParsedFields(); renderStatusFieldList(); renderCreateForm(); if(!quiet)toast("Sample parsed."); setDirty(true);
     }catch(e){toast("Parse failed: "+e.message,false);}
   }
-
   function renderParsedFields(){
     const w=$("parsedFields"); w.innerHTML="";
-    state.config.section2.parsedFields.forEach((f,i)=>{
-      const d=document.createElement("div"); d.className="field-line";
-      d.innerHTML=`<input type="checkbox" data-i="${i}" data-k="checked" ${f.checked?"checked":""}/><div><strong>${esc(f.key)}</strong></div><input type="text" data-i="${i}" data-k="tag" value="${esc(f.tag)}" placeholder="Tag label..."/>`;
-      w.appendChild(d);
-    });
+    state.config.section2.parsedFields.forEach((f,i)=>{const d=document.createElement("div");d.className="field-line";d.innerHTML=`<input type="checkbox" data-i="${i}" data-k="checked" ${f.checked?"checked":""}/><div><strong>${esc(f.key)}</strong></div><input type="text" data-i="${i}" data-k="tag" value="${esc(f.tag)}" placeholder="Tag label..."/>`;w.appendChild(d);});
     w.querySelectorAll("input").forEach(inp=>inp.oninput=inp.onchange=e=>{const i=Number(e.target.dataset.i),k=e.target.dataset.k;if(k==="checked")state.config.section2.parsedFields[i].checked=e.target.checked;else state.config.section2.parsedFields[i].tag=e.target.value;setDirty(true);});
   }
 
+  function ensureStylesLength(n){
+    if(!Array.isArray(state.config.section2.statusButtonStyles)) state.config.section2.statusButtonStyles=[];
+    while(state.config.section2.statusButtonStyles.length<n) state.config.section2.statusButtonStyles.push({bg:"",border:""});
+    state.config.section2.statusButtonStyles=state.config.section2.statusButtonStyles.slice(0,n);
+  }
   function renderStatusFieldList(){
     const b=$("statusParamList"); b.innerHTML="<div class='small'>Pick one parameter as status field:</div>";
     if(!state.config.section2.enableCardButtons) return;
@@ -348,24 +325,12 @@
     $("buttonCountBlock").classList.toggle("hidden",!state.config.section2.statusField);
     renderStatusButtonsInputs();
   }
-
-  function ensureStylesLength(n){
-    if(!Array.isArray(state.config.section2.statusButtonStyles)) state.config.section2.statusButtonStyles=[];
-    while(state.config.section2.statusButtonStyles.length<n) state.config.section2.statusButtonStyles.push({bg:"",border:""});
-    state.config.section2.statusButtonStyles=state.config.section2.statusButtonStyles.slice(0,n);
-  }
-
   function renderStatusButtonsInputs(){
-    const n=Number(state.config.section2.statusButtonCount||0), w=$("statusButtonsInputs");
-    ensureStylesLength(n);
-    w.innerHTML="";
+    const n=Number(state.config.section2.statusButtonCount||0), w=$("statusButtonsInputs"); ensureStylesLength(n); w.innerHTML="";
     for(let i=0;i<n;i++){
       const style=state.config.section2.statusButtonStyles[i]||{bg:"",border:""};
       const d=document.createElement("div");
-      d.style.border="1px solid var(--border)";
-      d.style.borderRadius="10px";
-      d.style.padding="8px";
-      d.style.marginBottom="8px";
+      d.style.border="1px solid var(--border)"; d.style.borderRadius="10px"; d.style.padding="8px"; d.style.marginBottom="8px";
       d.innerHTML=`
         <label>Button ${i+1} value</label>
         <input type="text" data-i="${i}" data-k="value" value="${esc(state.config.section2.statusButtons[i]||"")}" placeholder="e.g., Confirmed"/>
@@ -374,22 +339,19 @@
           <div><label>Button Border (optional)</label><input type="color" data-i="${i}" data-k="border" value="${style.border || "#000000"}"/></div>
         </div>
         <div class="row" style="margin-top:6px">
-          <input type="checkbox" data-i="${i}" data-k="usebg" ${style.bg ? "checked":""}/><span class="small">Use custom background</span>
-          <input type="checkbox" data-i="${i}" data-k="useborder" ${style.border ? "checked":""} style="margin-left:12px"/><span class="small">Use custom border</span>
-        </div>
-      `;
+          <input type="checkbox" data-i="${i}" data-k="usebg" ${style.bg?"checked":""}/><span class="small">Use custom background</span>
+          <input type="checkbox" data-i="${i}" data-k="useborder" ${style.border?"checked":""} style="margin-left:12px"/><span class="small">Use custom border</span>
+        </div>`;
       w.appendChild(d);
     }
-    w.querySelectorAll("input").forEach(inp=>{
-      inp.oninput=inp.onchange=e=>{
-        const i=Number(e.target.dataset.i),k=e.target.dataset.k;
-        if(k==="value") state.config.section2.statusButtons[i]=e.target.value;
-        else if(k==="bg"){ if(state.config.section2.statusButtonStyles[i].bg) state.config.section2.statusButtonStyles[i].bg=e.target.value; }
-        else if(k==="border"){ if(state.config.section2.statusButtonStyles[i].border) state.config.section2.statusButtonStyles[i].border=e.target.value; }
-        else if(k==="usebg"){ state.config.section2.statusButtonStyles[i].bg=e.target.checked?(w.querySelector(`input[data-i="${i}"][data-k="bg"]`).value):""; }
-        else if(k==="useborder"){ state.config.section2.statusButtonStyles[i].border=e.target.checked?(w.querySelector(`input[data-i="${i}"][data-k="border"]`).value):""; }
-        setDirty(true);
-      };
+    w.querySelectorAll("input").forEach(inp=>inp.oninput=inp.onchange=e=>{
+      const i=Number(e.target.dataset.i),k=e.target.dataset.k;
+      if(k==="value") state.config.section2.statusButtons[i]=e.target.value;
+      else if(k==="bg"){ if(state.config.section2.statusButtonStyles[i].bg) state.config.section2.statusButtonStyles[i].bg=e.target.value; }
+      else if(k==="border"){ if(state.config.section2.statusButtonStyles[i].border) state.config.section2.statusButtonStyles[i].border=e.target.value; }
+      else if(k==="usebg"){ state.config.section2.statusButtonStyles[i].bg=e.target.checked?(w.querySelector(`input[data-i="${i}"][data-k="bg"]`).value):""; }
+      else if(k==="useborder"){ state.config.section2.statusButtonStyles[i].border=e.target.checked?(w.querySelector(`input[data-i="${i}"][data-k="border"]`).value):""; }
+      setDirty(true);
     });
   }
 
@@ -415,13 +377,11 @@
     const url=$("apiUrl").value.trim(); if(!url){toast("Enter API URL first.",false);return;}
     busy(true);
     try{
-      const data=await withRetry(async()=>{const r=await fetch(url); if(!r.ok) throw new Error("GET failed"); return r.json();});
+      const data=await withRetry(async()=>{const r=await fetch(url);if(!r.ok)throw new Error("GET failed");return r.json();});
       if(!Array.isArray(data)||!data.length){toast("No records found to parse.",false);return;}
       const first=data.find(x=>x&&typeof x==="object"&&!Array.isArray(x)); if(!first){toast("No object record found.",false);return;}
       $("sampleJson").value=JSON.stringify(first,null,2); state.config.section2.sampleJson=$("sampleJson").value;
-      parseSample($("sampleJson").value,true);
-      toast("Auto parse done.");
-      setDirty(true);
+      parseSample($("sampleJson").value,true); toast("Auto parse done."); setDirty(true);
     }catch{toast("Auto parse failed.",false);}finally{busy(false);}
   }
 
@@ -440,12 +400,21 @@
     const url=state.config.section2.apiUrl.trim();
     return withRetry(async()=>{const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(rec)});if(!r.ok)throw new Error("POST failed");return r.json();});
   }
+  async function deleteRecord(id){
+    const base=state.config.section2.apiUrl.replace(/\/$/,"");
+    return withRetry(async()=>{const r=await fetch(`${base}/${id}`,{method:"DELETE"});if(!r.ok)throw new Error("DELETE failed");return true;});
+  }
   async function postWebhook(rec){
     if(!webhookReady()) return;
     try{
       const r=await withRetry(async()=>fetch(state.config.section2.webhookUrl.trim(),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(rec)}),1,350);
       toast(r.ok?"Webhook post succeeded.":"Webhook post failed.",r.ok);
     }catch{toast("Webhook post failed.",false);}
+  }
+
+  function statusButtonStyle(index){
+    const style = state.config.section2.statusButtonStyles?.[index] || {};
+    return {bg: style.bg || "var(--accent)", border: style.border || "var(--accent)"};
   }
 
   function cardFields(rec){return state.config.section2.parsedFields.filter(f=>f.checked&&f.tag.trim()).map(f=>({label:f.tag.trim(),value:String(rec[f.key]??"")}));}
@@ -457,19 +426,9 @@
     records.forEach(r=>{const st=String(r[s2.statusField]??""); (cols[st]||cols["Other Statuses"]).push(r);});
     cols.__order=[...order,"Other Statuses"]; return cols;
   }
-
-  function statusButtonStyle(index){
-    const style = state.config.section2.statusButtonStyles?.[index] || {};
-    return {
-      bg: style.bg || "var(--accent)",
-      border: style.border || "var(--accent)"
-    };
-  }
-
   function renderCard(rec){
     const c=document.createElement("div"); c.className="card";
-    const lines=cardFields(rec).map(x=>`<div class="kv"><strong>${esc(x.label)}:</strong> ${esc(x.value)}</div>`).join("");
-    c.innerHTML=lines||`<div class="small">No display fields selected.</div>`;
+    c.innerHTML=(cardFields(rec).map(x=>`<div class="kv"><strong>${esc(x.label)}:</strong> ${esc(x.value)}</div>`).join(""))||`<div class="small">No display fields selected.</div>`;
     if(state.config.section2.enableCardButtons){
       const a=document.createElement("div"); a.className="card-actions";
       state.config.section2.statusButtons.slice(0,Number(state.config.section2.statusButtonCount||0)).forEach((v,idx)=>{
@@ -483,31 +442,75 @@
     }
     return c;
   }
-
   function renderKanban(records){
     const b=$("kanbanBoard"); b.innerHTML="";
     const g=group(records);
     g.__order.forEach(col=>{const d=document.createElement("div");d.className="col";d.innerHTML=`<h4>${esc(col)} (${g[col].length})</h4>`;g[col].forEach(r=>d.appendChild(renderCard(r)));b.appendChild(d);});
   }
-
   async function refreshBoard(){const data=await fetchRecords();renderKanban(data);}
 
-  function renderSearch(list){
+  function getFirstMatchPair(rec, query){
+    const q=(query||"").toLowerCase();
+    for(const k of Object.keys(rec)){
+      const v=String(rec[k]??"");
+      if(v.toLowerCase().includes(q)) return {key:k,value:v};
+    }
+    return null;
+  }
+
+  function renderSearch(list, query){
     const w=$("searchResults"); w.innerHTML="";
-    if(!list.length){w.innerHTML=`<div class="small">No matches found.</div>`;return;}
-    list.forEach(rec=>{
-      const box=document.createElement("div"); box.className="record-editor";
-      box.innerHTML=`<h4>Record ID: ${esc(String(rec.id??"(no id)"))}</h4>`;
-      Object.keys(rec).forEach(k=>{const row=document.createElement("div");row.style.marginBottom="6px";row.innerHTML=`<label>${esc(k)}</label><input type="text" data-k="${esc(k)}" value="${esc(String(rec[k]??""))}" ${k==="id"?"readonly":""}/>`;box.appendChild(row);});
-      const actions=document.createElement("div"); actions.className="row"; actions.innerHTML=`<button class="btn primary">SAVE</button>`;
+    if(!list.length){w.innerHTML=`<div class="small">No matches found.</div>`; return;}
+    state.selectedDeleteIds.clear(); updateDeleteBtn();
+    list.forEach((rec,idx)=>{
+      const pair = query ? getFirstMatchPair(rec, query) : {key:(rec.id!==undefined?"id":Object.keys(rec)[0]||"value"), value:String(rec.id??rec[Object.keys(rec)[0]]??"")};
+      const title = `Result #${idx+1}: "${pair?.key||"value"}" : "${pair?.value||""}"`;
+
+      const card=document.createElement("div"); card.className="record-editor";
+      const header=document.createElement("div"); header.className="result-header";
+      header.innerHTML=`
+        <div class="result-title">${esc(title)}</div>
+        <div class="result-actions">
+          <input type="checkbox" data-del-id="${esc(String(rec.id??""))}" title="Select for delete"/>
+          <button class="expand-btn collapsed" title="Expand/Collapse">⌄</button>
+        </div>
+      `;
+      card.appendChild(header);
+
+      const body=document.createElement("div"); body.className="record-body hidden";
+      const grid=document.createElement("div"); grid.className="record-grid";
+      Object.keys(rec).forEach(k=>{
+        const item=document.createElement("div"); item.className="record-item";
+        item.innerHTML=`<label>${esc(k)}</label><input type="text" data-k="${esc(k)}" value="${esc(String(rec[k]??""))}" ${k==="id"?"readonly":""}/>`;
+        grid.appendChild(item);
+      });
+      body.appendChild(grid);
+
+      const actions=document.createElement("div"); actions.className="row"; actions.style.marginTop="8px";
+      actions.innerHTML=`<button class="btn primary">SAVE</button>`;
       const saveBtn=actions.querySelector("button");
-      saveBtn.onclick=async()=>{busy(true);try{const upd={};box.querySelectorAll("input[data-k]").forEach(i=>upd[i.dataset.k]=i.value);await updateRecord(upd);toast("Record saved.");await refreshBoard();}catch{toast("Save failed.",false);}finally{busy(false);}};
+      saveBtn.onclick=async()=>{busy(true);try{const upd={};grid.querySelectorAll("input[data-k]").forEach(i=>upd[i.dataset.k]=i.value);await updateRecord(upd);toast("Record saved.");await refreshBoard();}catch{toast("Save failed.",false);}finally{busy(false);}};
+
       if(webhookReady()){
         const wh=document.createElement("button"); wh.className="btn"; wh.textContent="Post to Webhook";
-        wh.onclick=async()=>{busy(true);try{const p={};box.querySelectorAll("input[data-k]").forEach(i=>p[i.dataset.k]=i.value);await postWebhook(p);}finally{busy(false);}};
+        wh.onclick=async()=>{busy(true);try{const p={};grid.querySelectorAll("input[data-k]").forEach(i=>p[i.dataset.k]=i.value);await postWebhook(p);}finally{busy(false);}};
         actions.appendChild(wh);
       }
-      box.appendChild(actions); w.appendChild(box);
+      body.appendChild(actions);
+      card.appendChild(body);
+
+      const delCb=header.querySelector('input[type="checkbox"]');
+      delCb.onchange=e=>{
+        const id=String(rec.id??"");
+        if(!id){e.target.checked=false; toast("Cannot select record without id.",false); return;}
+        if(e.target.checked) state.selectedDeleteIds.add(id); else state.selectedDeleteIds.delete(id);
+        updateDeleteBtn();
+      };
+
+      const expBtn=header.querySelector(".expand-btn");
+      expBtn.onclick=()=>{body.classList.toggle("hidden"); expBtn.classList.toggle("collapsed");};
+
+      w.appendChild(card);
     });
   }
 
@@ -521,19 +524,15 @@
   function hydrate(){
     const s1=state.config.section1,s2=state.config.section2;
     $("titleText").value=s1.titleText||""; $("titleFont").value=s1.titleFont||"Inter"; $("titleSize").value=s1.titleSize||"36";
-    $("enableSubtitle").checked=!!s1.enableSubtitle; $("subtitleBlock").classList.toggle("hidden",!s1.enableSubtitle);
-    $("subtitleText").value=s1.subtitleText||""; $("subtitleFont").value=s1.subtitleFont||"Inter"; $("subtitleSize").value=s1.subtitleSize||"18";
+    $("enableSubtitle").checked=!!s1.enableSubtitle; $("subtitleBlock").classList.toggle("hidden",!s1.enableSubtitle); $("subtitleText").value=s1.subtitleText||""; $("subtitleFont").value=s1.subtitleFont||"Inter"; $("subtitleSize").value=s1.subtitleSize||"18";
     $("enableLogo").checked=!!s1.enableLogo; $("logoBlock").classList.toggle("hidden",!s1.enableLogo); $("logoName").textContent=s1.logoName||"";
     $("themeMode").value=s1.themeMode||"light"; $("enableCustomColors").checked=!!s1.enableCustomColors; $("colorsBlock").classList.toggle("hidden",!s1.enableCustomColors);
-    $("colorBg").value=s1.colors?.bg||"#f5f7fb"; $("colorPanel").value=s1.colors?.panel||"#ffffff"; $("colorText").value=s1.colors?.text||"#1f2937";
-    $("colorAccent").value=s1.colors?.accent||"#2563eb"; $("colorAccent2").value=s1.colors?.accent2||"#0ea5e9"; $("colorBorder").value=s1.colors?.border||"#e5e7eb";
-
+    $("colorBg").value=s1.colors?.bg||"#f5f7fb"; $("colorPanel").value=s1.colors?.panel||"#ffffff"; $("colorText").value=s1.colors?.text||"#1f2937"; $("colorAccent").value=s1.colors?.accent||"#2563eb"; $("colorAccent2").value=s1.colors?.accent2||"#0ea5e9"; $("colorBorder").value=s1.colors?.border||"#e5e7eb";
     $("kanbanTitle").value=s2.kanbanTitle||""; $("apiUrl").value=s2.apiUrl||""; $("sampleJson").value=s2.sampleJson||"";
     $("enableWebhook").checked=!!s2.enableWebhook; $("webhookBlock").classList.toggle("hidden",!s2.enableWebhook); $("webhookUrl").value=s2.webhookUrl||"";
     $("enableCardButtons").checked=!!s2.enableCardButtons; $("cardButtonsBlock").classList.toggle("hidden",!s2.enableCardButtons);
     $("autoParseOnStore").checked=!!s2.autoParseOnStore;
-    renderParsedFields(); renderStatusFieldList(); $("statusButtonCount").value=s2.statusButtonCount||""; renderStatusButtonsInputs(); renderCreateForm();
-    applyTheme();
+    renderParsedFields(); renderStatusFieldList(); $("statusButtonCount").value=s2.statusButtonCount||""; renderStatusButtonsInputs(); renderCreateForm(); applyTheme();
   }
 
   // UI events
@@ -541,8 +540,8 @@
   document.querySelectorAll(".subtab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".subtab").forEach(x=>x.classList.remove("active"));b.classList.add("active");const s=b.dataset.subtab;$("subKanban").classList.toggle("hidden",s!=="kanban");$("subSearch").classList.toggle("hidden",s!=="search");$("subCreate").classList.toggle("hidden",s!=="create");if(s==="create")renderCreateForm();});
 
   [["titleText","section1.titleText"],["titleFont","section1.titleFont"],["titleSize","section1.titleSize"],["subtitleText","section1.subtitleText"],["subtitleFont","section1.subtitleFont"],["subtitleSize","section1.subtitleSize"],["themeMode","section1.themeMode"],["kanbanTitle","section2.kanbanTitle"],["apiUrl","section2.apiUrl"],["sampleJson","section2.sampleJson"],["webhookUrl","section2.webhookUrl"],["colorBg","section1.colors.bg"],["colorPanel","section1.colors.panel"],["colorText","section1.colors.text"],["colorAccent","section1.colors.accent"],["colorAccent2","section1.colors.accent2"],["colorBorder","section1.colors.border"]].forEach(([id,p])=>{
-    $(id).addEventListener("input",()=>{setPath(p,$(id).value);if(id==="themeMode"||id.startsWith("color")||id==="enableCustomColors")applyTheme();setDirty(true);});
-    $(id).addEventListener("change",()=>{setPath(p,$(id).value);if(id==="themeMode"||id.startsWith("color")||id==="enableCustomColors")applyTheme();setDirty(true);});
+    $(id).addEventListener("input",()=>{setPath(p,$(id).value);if(id==="themeMode"||id.startsWith("color"))applyTheme();setDirty(true);});
+    $(id).addEventListener("change",()=>{setPath(p,$(id).value);if(id==="themeMode"||id.startsWith("color"))applyTheme();setDirty(true);});
   });
 
   $("enableSubtitle").onchange=e=>{state.config.section1.enableSubtitle=e.target.checked;$("subtitleBlock").classList.toggle("hidden",!e.target.checked);setDirty(true);};
@@ -565,7 +564,44 @@
 
   $("btnRefreshKanban").onclick=async()=>{busy(true);try{await refreshBoard();toast("Board refreshed.");}catch{toast("Refresh failed.",false);}finally{busy(false);}};
 
-  $("btnSearch").onclick=async()=>{busy(true);try{if(!state.recordsCache.length)await fetchRecords();const q=$("searchQuery").value.trim().toLowerCase();const res=!q?state.recordsCache:state.recordsCache.filter(r=>Object.values(r).some(v=>String(v).toLowerCase().includes(q)));renderSearch(res);toast(`${res.length} matches.`);}catch{toast("Search failed.",false);}finally{busy(false);}};
+  $("btnSearch").onclick=async()=>{
+    busy(true);
+    try{
+      const q=$("searchQuery").value.trim();
+      const all = await fetchRecords();
+      const res = q ? all.filter(r=>Object.values(r).some(v=>String(v).toLowerCase().includes(q.toLowerCase()))) : all;
+      state.lastSearchResults=res;
+      renderSearch(res,q);
+      toast(`${res.length} result(s).`);
+    }catch{toast("Search failed.",false);}
+    finally{busy(false);}
+  };
+
+  $("btnClearSearch").onclick=()=>{
+    $("searchQuery").value="";
+    $("searchResults").innerHTML="";
+    state.lastSearchResults=[];
+    state.selectedDeleteIds.clear();
+    updateDeleteBtn();
+  };
+
+  $("btnDeleteSelected").onclick=async()=>{
+    if(state.selectedDeleteIds.size===0) return;
+    const confirmDelete=confirm(`Permanently delete ${state.selectedDeleteIds.size} record(s)?`);
+    if(!confirmDelete) return;
+    busy(true);
+    try{
+      const ids=[...state.selectedDeleteIds];
+      for(const id of ids) await deleteRecord(id);
+      toast("Selected record(s) deleted.");
+      state.selectedDeleteIds.clear(); updateDeleteBtn();
+      // re-run current search
+      $("btnSearch").click();
+      await refreshBoard();
+    }catch{
+      toast("Delete failed.",false);
+    }finally{busy(false);}
+  };
 
   $("btnCreateRecord").onclick=async()=>{
     const keys=state.config.section2.parsedFields.map(f=>f.key).filter(k=>k!=="id");
@@ -583,7 +619,7 @@
     finally{busy(false);}
   };
 
-  // Start blank by design
+  // Startup blank
   clearAllState();
 })();
 </script>
